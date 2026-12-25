@@ -133,90 +133,6 @@ On the similar-distractor problems the default prompt reached 33.9% (50.3% witho
 
 Compressing the number states of Llama-3.2-1B-Instruct left step accuracy unchanged down to 256 dimensions; at 128 dimensions errors rose from 28 to 51 (*p* < 0.001), and most new errors were intrusions, yet the nearest intruder became no more likely to win.
 
-## Repository Structure
-
-```
-.
-├── docs/                    # Project website (GitHub Pages)
-│   ├── index.html
-│   ├── style.css
-│   ├── script.js            # Interactive charts (plain SVG, no dependencies)
-│   ├── data/results.js      # Numbers shown on the website
-│   └── images/
-├── figures/                 # Paper figures
-├── notebooks/               # Colab notebooks that run every experiment
-├── analysis/e1_breakdown/   # Error-type classification of the E1 wrong answers
-├── results/                 # Saved E1 responses and classified wrong answers
-├── requirements.txt
-└── LICENSE
-```
-
-| File | What it runs | Paper |
-|---|---|---|
-| `notebooks/interference_check_gsm8k.ipynb` | Preliminary study on a sample of GSM8K problems | Development |
-| `notebooks/interference_multimodel_fullset.ipynb` | Main experiments on the full test set (free solving, step scoring, hidden states, distractors) | E1–E4 |
-| `notebooks/distractor_seeds.ipynb` | E4 repeated with three distractor seeds | RQ3, RQ4 |
-| `notebooks/remedies_interference.ipynb` | Eight remedies on the similar-distractor problems | Remedies |
-| `notebooks/latent_space_gsm8k.ipynb` | Five models and compression of number states | Generality |
-| `notebooks/larger_text_cell.py` | Optional cell that redraws the figures with larger text for print | Figures |
-| `analysis/e1_breakdown/classify_e1.py` | Recomputes every equation in the wrong E1 responses and assigns an error type | E1 error types |
-| `results/free_none.json` | The 1,219 greedy responses of Llama-3.2-1B-Instruct from E1 | E1 |
-| `results/e1_wrong_answers_classified.csv` | One row per wrong answer with its error type and first miscalculated equation | E1 |
-
-## Code Availability
-
-The code in this repository is provided for reproducibility during the review of the associated paper. The repository will be updated with any further cleanup and documentation upon publication.
-
-## Get Started
-
-1. Clone the repository
-
-```bash
-git clone https://github.com/ChandimaMaduwanthi/SLM.git
-cd SLM
-```
-
-2. Set up the environment
-
-```bash
-pip install -r requirements.txt
-```
-
-3. Get access to the models. Llama 3.2 is gated: accept its licence on [Hugging Face](https://huggingface.co/meta-llama/Llama-3.2-1B-Instruct), then set a token as an environment variable or as a Colab secret named `HF_TOKEN`.
-
-```bash
-export HF_TOKEN=your_token
-```
-
-4. Run the notebooks. Each one installs its own libraries, loads GSM8K from Hugging Face, and saves progress every chunk, so an interrupted Colab session resumes where it stopped. Open a notebook in Colab, choose a T4 GPU runtime, and run all cells. Start with `interference_multimodel_fullset.ipynb`: the seed, remedy and latent-space notebooks reuse its problem order and outputs.
-
-5. Reproduce the E1 error-type table from the saved responses (no GPU needed):
-
-```bash
-python analysis/e1_breakdown/classify_e1.py results/free_none.json results/
-```
-
-Greedy decoding in 16-bit precision is not exactly reproducible across library versions and batch sizes. Re-running a condition with a newer library changed single accuracies by up to 2.6 percentage points, so compare contrasts rather than absolute values across runs.
-
-## Limitations
-
-- All experiments use one benchmark of grade-school arithmetic word problems (GSM8K); symbolic, logical and multi-hop reasoning remain untested.
-- The distractor experiment was repeated with three seeds, but the remedies were compared on one seed, each with a single wording or set of examples, and all runs used greedy decoding.
-- Hidden-state analyses are correlational; only the distractor experiment changes the input directly.
-
-Future work will extend free solving and the distractor experiment to further models, test the goal-first instruction and lexical filtering on naturally occurring irrelevant content, and apply the diagnostics to a second multi-step benchmark.
-
-## Citation
-
-```bibtex
-@unpublished{maduwanthi2026retrieval,
-  title  = {Retrieval Interference in Multi-Step Reasoning Failures of Small Language Models},
-  author = {Maduwanthi, Chandima and Sathiyamohan, Nishankar and Perera, Asanka and Sanjeewani, Pubudu},
-  note   = {Manuscript submitted for publication},
-  year   = {2026}
-}
-```
-
 ## Authors
 
 - **Chandima Maduwanthi**, Department of Software Engineering, Sabaragamuwa University of Sri Lanka, Belihuloya, Sri Lanka
@@ -226,6 +142,3 @@ Future work will extend free solving and the distractor experiment to further mo
 
 For questions about the code or the paper, please open an issue in this repository.
 
-## License
-
-The code is released under the [MIT License](LICENSE). GSM8K is released by its authors under the MIT License; Llama 3.2 and Qwen2.5 are subject to their own licences on Hugging Face.
