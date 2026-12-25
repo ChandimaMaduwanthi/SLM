@@ -140,5 +140,4 @@ Compressing the number states of Llama-3.2-1B-Instruct left step accuracy unchan
 - **Asanka Perera**, School of Science, Engineering and Digital Technologies, Toowoomba, Australia
 - **Pubudu Sanjeewani** (corresponding author), School of Computing Technologies, RMIT University, Melbourne, Victoria, Australia
 
-For questions about the code or the paper, please open an issue in this repository.
 
