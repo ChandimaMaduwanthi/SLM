@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Retrieval Interference in Multi-Step Reasoning Failures of Small Language Models</title>
+  <meta name="description" content="Project page for the paper Retrieval Interference in Multi-Step Reasoning Failures of Small Language Models: which wrong values a 1B-parameter model produces on GSM8K, where its errors arise, and what drives them.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="topnav" aria-label="Sections">
+  <div class="container nav-inner">
+    <a class="brand" href="#top">Retrieval Interference in SLMs</a>
+    <div class="nav-links">
+      <a href="#abstract">Abstract</a>
+      <a href="#method">Method</a>
+      <a href="#results">Results</a>
+      <a href="#remedies">Remedies</a>
+      <a href="#models">Models</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ============================== HERO ============================== -->
+<header class="hero" id="top">
+  <div class="container">
+    <p class="eyebrow">Research project &middot; Small language models &middot; Multi-step reasoning</p>
+    <h1>Retrieval Interference in Multi-Step Reasoning Failures of Small Language Models</h1>
+    <p class="subtitle">
+      When a small language model gets a multi-step arithmetic problem wrong, the wrong value is often a number
+      that is already in the problem. We measure how often this happens, where it happens, and what makes one
+      quantity intrude over another.
+    </p>
+
+    <p class="authors">
+      <span>Chandima Maduwanthi<sup>1</sup></span>
+      <span>Nishankar Sathiyamohan<sup>2</sup></span>
+      <span>Asanka Perera<sup>3</sup></span>
+      <span>Pubudu Sanjeewani<sup>4,*</sup></span>
+    </p>
+    <p class="affiliation">
+      <sup>1</sup>Department of Software Engineering, Sabaragamuwa University of Sri Lanka, Belihuloya, Sri Lanka<br>
+      <sup>2</sup>Department of Electrical Engineering, University of Moratuwa, Katubedda, Sri Lanka<br>
+      <sup>3</sup>School of Science, Engineering and Digital Technologies, Toowoomba, Australia<br>
+      <sup>4</sup>School of Computing Technologies, RMIT University, Melbourne, Victoria, Australia<br>
+      <span class="muted"><sup>*</sup>Corresponding author</span>
+    </p>
+
+    <div class="hero-actions">
+      <a class="button primary" href="https://github.com/ChandimaMaduwanthi/SLM" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        Code
+      </a>
+      <span class="button disabled" title="The paper link will be added on publication">Paper (coming soon)</span>
+      <a class="button" href="#results">Results</a>
+      <a class="button" href="#remedies">Remedies</a>
+    </div>
+  </div>
+</header>
+
+<main>
+
+<!-- ============================== KEY NUMBERS ============================== -->
+<section class="section stats-band" aria-label="Key findings">
+  <div class="container">
+    <div class="stat-grid">
+      <div class="stat">
+        <div class="stat-value">2.8&times;</div>
+        <div class="stat-label">Wrong final answers that are numbers from the problem: <b>20.6%</b>, against <b>7.4%</b> by chance</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value">101<span class="stat-of">/117</span></div>
+        <div class="stat-label">Wrong single steps won by an intruder when the correct earlier solution is supplied</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value">&minus;9.8<span class="stat-of"> pp</span></div>
+        <div class="stat-label">Extra accuracy lost to a look-alike sentence compared with an unrelated one of the same length and number</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value">57%</div>
+        <div class="stat-label">Share of the lost accuracy recovered by asking the model to state the goal first</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== ABSTRACT ============================== -->
+<section id="abstract" class="section">
+  <div class="container narrow">
+    <h2>Abstract</h2>
+    <p>
+      Small language models (SLMs) often fail on multi-step reasoning problems, but which wrong values they produce,
+      and why, is unclear. This study tests whether <em>retrieval interference</em>, the retrieval of a wrong quantity
+      from the problem (an <em>intruder</em>), contributes to these failures. A 1B-parameter instruction-tuned model
+      was evaluated on 1,219 multi-step arithmetic problems from the GSM8K test set using four diagnostics: wrong
+      answers against a chance baseline, step-by-step scoring with the correct solution supplied, a hidden-state test,
+      and irrelevant sentences with the inserted number and length held fixed.
+    </p>
+    <p>
+      Wrong final answers were numbers from the problem at almost three times the chance rate (20.6% vs. 7.4%,
+      p = 0.002), and 101 of 117 wrong steps were won by an intruder (p &lt; 0.001). Recomputing every equation showed
+      that 13% of wrong answers were intrusions beyond chance, 12% arithmetic errors and 56% setup errors with correct
+      arithmetic. The intruder nearest the model's internal state won only modestly more often than chance, and
+      intruder dominance recurred in four further models (0.5B to 3B parameters).
+    </p>
+    <p>
+      A sentence resembling the problem lowered accuracy by about 10 percentage points more than an unrelated sentence
+      of equal length and number (p &lt; 0.001), and its number was used in calculations twice as often, across three
+      draws of distractor sentences. Asking the model to list relevant quantities worsened this, whereas stating the
+      question's goal first recovered over half the lost accuracy. Interference from similar content is thus a
+      measurable, step-level cause of small-model failure.
+    </p>
+    <p class="keywords">
+      <span>small language models</span><span>multi-step reasoning</span><span>chain-of-thought</span>
+      <span>retrieval interference</span><span>irrelevant context</span><span>hidden-state analysis</span>
+    </p>
+  </div>
+</section>
+
+<!-- ============================== IDEA ============================== -->
+<section id="idea" class="section alt">
+  <div class="container">
+    <div class="section-heading">
+      <h2>Two accounts of multi-step failure</h2>
+      <p>The experiments are built so that these two accounts make different predictions.</p>
+    </div>
+    <div class="two-col">
+      <div class="card">
+        <h3>Compounding error</h3>
+        <p>
+          If each step succeeds independently with probability <i>p</i>, a chain of <i>n</i> steps succeeds with
+          probability <i>p<sup>n</sup></i>. Accuracy falls as chains grow, and wrong values have no systematic structure.
+        </p>
+      </div>
+      <div class="card accent">
+        <h3>Retrieval interference</h3>
+        <p>
+          Each step must retrieve a quantity stated or computed earlier. When several candidates are available, the
+          model can return a wrong but plausible value from elsewhere in the problem: an <b>intruder</b>. The idea comes
+          from cue-based theories of human memory.
+        </p>
+      </div>
+    </div>
+
+    <div class="example">
+      <div class="example-head">Worked example</div>
+      <p>
+        A shop has <b>12</b> boxes of <b>8</b> pens and sells <b>30</b> pens. Reference solution:
+        <code>12 &times; 8 = 96</code>, <code>96 &minus; 30 = 66</code>. At the second step the correct result is
+        <span class="chip correct">66</span>. The context numbers are 12, 8 and 30 from the question and 96 from the
+        first step, so the intruders are
+        <span class="chip intruder">96</span><span class="chip intruder">8</span><span class="chip intruder">12</span><span class="chip intruder">30</span>.
+        Answering 96 or 30 is an intrusion error; answering 56 is an arithmetic error that matches no context number.
+      </p>
+    </div>
+
+    <h3 class="rq-title">Research questions</h3>
+    <ol class="rq-list">
+      <li><span class="rq-tag">RQ1</span> Are the wrong values produced by a small model intrusions from the same problem at a rate above chance, both in final answers and at single steps once earlier errors are removed?</li>
+      <li><span class="rq-tag red">RQ2</span> Does the similarity of hidden-state representations predict which competing quantity intrudes?</li>
+      <li><span class="rq-tag green">RQ3</span> Does resemblance to the problem cause intrusions when the inserted number and sentence length are held fixed?</li>
+      <li><span class="rq-tag green">RQ4</span> Does an instruction to identify the relevant quantities reduce intrusions in a small model?</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============================== METHOD ============================== -->
+<section id="method" class="section">
+  <div class="container">
+    <div class="section-heading">
+      <h2>Method</h2>
+      <p>
+        All core experiments use Llama-3.2-1B-Instruct (16 layers, 16-bit, greedy decoding, at most 320 new tokens)
+        on 1,219 GSM8K test problems with 4,108 scored steps. Layer 8 is the primary layer for hidden-state analyses.
+      </p>
+    </div>
+
+    <figure class="figure wide">
+      <img src="images/framework.png" alt="Overview of the methodology: dataset preparation, four core experiments, three extensions and the statistical tests" loading="lazy">
+      <figcaption>
+        Overview of the methodology. <b>Step 1</b>: the GSM8K test split is reduced to 1,219 problems with 4,108 scored
+        steps, and the training split supplies a pool of 7,208 distractor sentences. <b>Step 2</b>: four experiments
+        examine free solving (E1), step scoring with the correct earlier solution (E2), hidden-state similarity (E3)
+        and inserted irrelevant sentences (E4). <b>Step 3</b>: three extensions compare eight remedies, repeat E2 and E3
+        on five models, and compress the latent space of number states. <b>Step 4</b>: statistical tests answer RQ1&ndash;RQ4.
+      </figcaption>
+    </figure>
+
+    <div class="exp-grid">
+      <div class="exp blue">
+        <div class="exp-top"><span class="badge">E1</span><span class="rq">RQ1</span></div>
+        <h3>Free solving</h3>
+        <p>The model solves each problem step by step. Each wrong final answer is classified as an earlier step's result, a number in the question, or another value, and compared with a permutation chance level.</p>
+      </div>
+      <div class="exp blue">
+        <div class="exp-top"><span class="badge">E2</span><span class="rq">RQ1</span></div>
+        <h3>Step scoring</h3>
+        <p>The correct solution is supplied up to a step. The log-probability of the correct result is compared with every intruder and with digit-matched controls, which isolates single-step retrieval errors.</p>
+      </div>
+      <div class="exp red">
+        <div class="exp-top"><span class="badge">E3</span><span class="rq">RQ2</span></div>
+        <h3>Hidden states</h3>
+        <p>On the E2 steps, the hidden state at the query position is compared with each intruder's state: is the winning intruder the nearest one, and does crowding predict a smaller margin?</p>
+      </div>
+      <div class="exp green">
+        <div class="exp-top"><span class="badge">E4</span><span class="rq">RQ3, RQ4</span></div>
+        <h3>Distractors</h3>
+        <p>One irrelevant sentence with the same number is inserted: similar to the problem, unrelated and short, or unrelated and length-matched. A fourth condition adds a relevance instruction.</p>
+      </div>
+    </div>
+
+    <div class="two-col figures">
+      <figure class="figure">
+        <img src="images/step_scoring.png" alt="Scoring of a single step in E2 and E3" loading="lazy">
+        <figcaption>Scoring of one step. E2 asks which number scores highest; E3 asks which intruder is closest to the query state. Control values and point positions are illustrative.</figcaption>
+      </figure>
+      <figure class="figure">
+        <img src="images/distractor_conditions.png" alt="Construction of the E4 distractor conditions" loading="lazy">
+        <figcaption>Construction of the E4 conditions, with a test problem from the run. Every inserted sentence carries the same number, so only resemblance changes.</figcaption>
+      </figure>
+    </div>
+
+    <div class="info-row">
+      <div class="info">
+        <h4>Data</h4>
+        <p>GSM8K test split (1,319 problems). Steps with integer results from 0 to 999,999 are kept; the 1,219 problems with at least two kept steps are used. Distractors come from 7,208 eligible sentences of the 7,473 training problems.</p>
+      </div>
+      <div class="info">
+        <h4>Extensions</h4>
+        <p>Eight remedies in three families (instruction wordings, few-shot examples, input filtering), E2 and E3 on five models from 0.5B to 3B, and compression of number states to the top <i>r</i> principal directions at layers 6&ndash;10.</p>
+      </div>
+      <div class="info">
+        <h4>Statistics</h4>
+        <p>Exact McNemar tests with odds ratios, Wilson 95% intervals, Poisson-binomial and permutation chance levels, Spearman &rho;, problem-level bootstrap, and Holm correction; &alpha; = 0.05.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== RESULTS ============================== -->
+<section id="results" class="section alt">
+  <div class="container">
+    <div class="section-heading">
+      <h2>Results</h2>
+      <p>Choose a research question. Charts are interactive: hover or tap a bar for its value.</p>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="Research questions">
+      <button class="tab active" role="tab" aria-selected="true" data-tab="rq1">RQ1 &middot; Intrusions</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="rq2">RQ2 &middot; Hidden states</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="rq3">RQ3 &middot; Resemblance</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="rq4">RQ4 &middot; Relevance instruction</button>
+    </div>
+
+    <!-- RQ1 -->
+    <div class="tab-panel active" id="panel-rq1" role="tabpanel">
+      <div class="verdict supported">Supported</div>
+      <p class="lead">
+        The model solved 50.2% of the 1,219 problems. Of the 607 wrong final answers, 20.6% were numbers from the problem,
+        against 7.4% expected by chance (permutation test, p = 0.002). With the correct earlier solution supplied, the
+        model chose the correct result at 97.2% of 4,108 steps, and 101 of the 117 wrong steps were won by an intruder
+        (about 64 expected by chance, p &lt; 0.001).
+      </p>
+
+      <div class="chart-card">
+        <div class="chart-head">
+          <h3>What the 607 wrong final answers were</h3>
+          <div class="seg" role="group" aria-label="Breakdown">
+            <button class="seg-btn active" data-e1="types">Error type</button>
+            <button class="seg-btn" data-e1="origin">Origin of the value</button>
+          </div>
+        </div>
+        <div id="e1-chart" class="stack-chart"></div>
+        <div id="e1-legend" class="stack-legend"></div>
+        <p class="chart-note" id="e1-note">From recomputing all 2,101 equations in the wrong responses: only 90 (4.3%) were miscalculated. About 80 of the 125 intrusions (13% of wrong answers) are beyond chance.</p>
+      </div>
+
+      <div class="two-col figures">
+        <figure class="figure">
+          <img src="images/e1_free_solving.png" alt="E1 accuracy by number of steps and composition of wrong answers" loading="lazy">
+          <figcaption>E1. (a) Accuracy by the number of reference steps, from about 61% for two steps to 30% for six or more. (b) Composition of wrong final answers by number of steps.</figcaption>
+        </figure>
+        <figure class="figure">
+          <img src="images/e2_step_scoring.png" alt="E2 step scoring results" loading="lazy">
+          <figcaption>E2. (a) Candidate type that outscored the correct result in the 117 wrong steps; the dashed line is chance. (b) Mean margin by the number of distinct numbers in context. (c) Step accuracy by position.</figcaption>
+        </figure>
+      </div>
+
+      <div class="callout">
+        <b>Why accumulation alone does not fit.</b> If free-solving failures came only from independent step errors at
+        the E2 rate of 97.2%, accuracy would be about 94% for two-step problems and 84% for six-step problems. The observed
+        61% and 30% are far lower. The largest source of wrong answers is setting the problem up wrongly (56%), not arithmetic (12%).
+      </div>
+    </div>
+
+    <!-- RQ2 -->
+    <div class="tab-panel" id="panel-rq2" role="tabpanel" hidden>
+      <div class="verdict partial">Partly supported</div>
+      <p class="lead">
+        In 32 of the 101 intrusion errors (31.7%), the winner was the intruder nearest to the query state, against 22.1%
+        expected by chance (p = 0.013), and the rate exceeded chance at all 16 layers. Crowding went with a smaller margin
+        at layer 8, but very weakly (&rho; = &minus;0.036, p = 0.021), explaining less than 0.2% of its variance. More
+        competitors in context did not make retrieval harder (&rho; = +0.09).
+      </p>
+      <div class="metric-row">
+        <div class="metric"><div class="metric-value">31.7%</div><div class="metric-label">nearest intruder wins<br><span class="muted">chance 22.1%</span></div></div>
+        <div class="metric"><div class="metric-value">16 / 16</div><div class="metric-label">layers above chance</div></div>
+        <div class="metric"><div class="metric-value">&lt; 0.2%</div><div class="metric-label">of margin variance explained by crowding</div></div>
+      </div>
+      <figure class="figure wide">
+        <img src="images/e3_hidden_states.png" alt="E3 hidden-state results by layer" loading="lazy">
+        <figcaption>E3 (4,108 steps). (a) Share of the 101 intrusion errors won by the nearest intruder, by layer; dashed line is chance. (b) Spearman correlation between crowding and margin, by layer. (c) Mean margin by quintile of crowding at layer 8.</figcaption>
+      </figure>
+      <div class="callout">
+        Representational closeness helps decide <i>which</i> competitor intrudes, but leaves most of the variation unexplained.
+        Because these analyses are correlational, E4 changes the input directly.
+      </div>
+    </div>
+
+    <!-- RQ3 -->
+    <div class="tab-panel" id="panel-rq3" role="tabpanel" hidden>
+      <div class="verdict supported">Supported</div>
+      <p class="lead">
+        With the same number in every inserted sentence, the similar sentence reduced accuracy to 35.7%, against 45.5% for
+        the length-matched unrelated sentence (OR 2.07, p &lt; 0.001). Its number was used in a calculation more than twice
+        as often (26.1% vs. 11.9%; OR 3.58, p &lt; 0.001). Short and length-matched unrelated sentences did not differ (p = 0.56).
+      </p>
+
+      <div class="chart-card">
+        <div class="chart-head">
+          <h3>Effect of one irrelevant sentence (1,219 problems per condition)</h3>
+          <div class="seg" role="group" aria-label="Measure">
+            <button class="seg-btn active" data-e4="acc">Accuracy</button>
+            <button class="seg-btn" data-e4="used">Number used in a calculation</button>
+            <button class="seg-btn" data-e4="mentioned">Number mentioned</button>
+          </div>
+        </div>
+        <div id="e4-chart" class="bar-chart"></div>
+        <p class="chart-note" id="e4-note"></p>
+      </div>
+
+      <h3 class="table-title">Three independent draws of the distractor sentences</h3>
+      <div class="table-wrap">
+        <table class="data-table" id="seeds-table">
+          <thead>
+            <tr><th>Inserted sentence</th><th class="num">Seed 0</th><th class="num">Seed 1</th><th class="num">Seed 2</th><th class="num">Accuracy (%)</th><th class="num">Used in a calculation (%)</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="table-note">Accuracy by seed in %; the last two columns give mean &plusmn; SD over seeds. Across seeds, the similar sentence lowered accuracy by 9.0 &plusmn; 0.5 points more than the length-matched sentence (bootstrap 95% CI 7.2&ndash;10.9; p &lt; 0.001 in every seed).</p>
+    </div>
+
+    <!-- RQ4 -->
+    <div class="tab-panel" id="panel-rq4" role="tabpanel" hidden>
+      <div class="verdict against">Not supported: the instruction backfired</div>
+      <p class="lead">
+        Asking the model to list only the needed quantities before solving increased interference. On the similar-distractor
+        problems, accuracy fell from 35.7% to 32.4% (p = 0.042), and use of the distractor number in a calculation rose from
+        26.1% to 40.9% (p &lt; 0.001). Across three seeds, accuracy fell by 4.7 &plusmn; 1.9 points and operand use rose by
+        14.7 &plusmn; 1.7 points.
+      </p>
+      <figure class="figure wide">
+        <img src="images/e4_distractors.png" alt="E4 accuracy and use of the distractor number by condition" loading="lazy">
+        <figcaption>E4. (a) Accuracy by condition. (b) Share of solutions in which the distractor number was used in a calculation.</figcaption>
+      </figure>
+      <div class="callout">
+        Asked to list the relevant quantities, the model listed the irrelevant one too and then computed with it. Other
+        wordings do help, as the comparison of remedies below shows.
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== REMEDIES ============================== -->
+<section id="remedies" class="section">
+  <div class="container">
+    <div class="section-heading">
+      <h2>Comparison of remedies</h2>
+      <p>
+        Eight remedies from three families on the same 1,219 similar-distractor problems, and on the same problems without
+        a distractor. In this session the distractor cost 16.4 points (50.3% &rarr; 33.9%). p values are exact McNemar tests
+        against the default prompt, Holm-corrected over the eight remedies.
+      </p>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-head">
+        <h3 id="rem-title">Change in accuracy from the default prompt (percentage points)</h3>
+        <div class="seg" role="group" aria-label="Problem set">
+          <button class="seg-btn active" data-rem="sim">With a similar distractor</button>
+          <button class="seg-btn" data-rem="clean">Without a distractor</button>
+        </div>
+      </div>
+      <div id="rem-chart" class="diverge-chart"></div>
+      <div class="family-legend">
+        <span><i class="sw instr"></i>Instruction wording</span>
+        <span><i class="sw few"></i>Few-shot examples</span>
+        <span><i class="sw filt"></i>Input filtering</span>
+        <span class="muted">Faded bars: not significant after Holm correction</span>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data-table" id="rem-table">
+        <thead>
+          <tr>
+            <th rowspan="2">Remedy</th>
+            <th colspan="4" class="group">Similar distractor</th>
+            <th colspan="2" class="group">No distractor</th>
+          </tr>
+          <tr>
+            <th class="num">Accuracy (%)</th><th class="num">&Delta; pp (p)</th><th class="num">Used in calc. (%)</th><th class="num">Gap recovered (%)</th>
+            <th class="num">Accuracy (%)</th><th class="num">&Delta; pp (p)</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="takeaways">
+      <div class="takeaway good"><b>State the goal first</b> gave the largest gain of any instruction (+9.4 pp, 57% of the gap) with no significant cost on unmodified problems.</div>
+      <div class="takeaway good"><b>A lexical filter</b> removed the inserted sentence in 89.2% of problems and recovered 62% of the gap, but cost 4.7 pp when it removed needed sentences.</div>
+      <div class="takeaway bad"><b>Few-shot examples and self-filtering</b> lowered accuracy with and without a distractor; the model could not judge which sentences were needed (AUC 0.65).</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== MODELS ============================== -->
+<section id="models" class="section alt">
+  <div class="container">
+    <div class="section-heading">
+      <h2>Generality across models and the role of latent space</h2>
+      <p>E2 and E3 repeated on five models from two families, each at its middle layer, with chance from the Poisson-binomial model.</p>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-head">
+        <h3>Observed vs. chance, by model</h3>
+        <div class="seg" role="group" aria-label="Measure">
+          <button class="seg-btn active" data-cm="intr">Wrong steps won by an intruder</button>
+          <button class="seg-btn" data-cm="near">Intrusions won by the nearest intruder</button>
+        </div>
+      </div>
+      <div id="cm-chart" class="dot-chart"></div>
+      <div class="family-legend">
+        <span><i class="dot obs"></i>Observed</span>
+        <span><i class="dot chance"></i>Chance</span>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data-table" id="cm-table">
+        <thead>
+          <tr><th>Model</th><th class="num"><i>d</i> (layers)</th><th class="num">Step acc. %</th><th class="num">Intruder wins (chance) %</th><th class="num">Nearest intruder (chance) %</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="two-col figures">
+      <figure class="figure">
+        <img src="images/cross_model.png" alt="Five models at their middle layer" loading="lazy">
+        <figcaption>Five models. (a) Step error rate with the correct earlier solution. (b) Effective dimensions of number states. (c) Mean crowding. (d) Share of intrusion errors won by the nearest intruder.</figcaption>
+      </figure>
+      <figure class="figure">
+        <img src="images/latent_compression.png" alt="Compressing the number states of Llama-3.2-1B-Instruct" loading="lazy">
+        <figcaption>Compressing number states at layers 6&ndash;10 (300 problems, 1,016 steps). (a) Mean crowding. (b) Step errors by winner type. (c) Nearest-intruder share. Log-scaled number of dimensions kept.</figcaption>
+      </figure>
+    </div>
+
+    <div class="callout">
+      Down to 256 dimensions, step accuracy did not change. At 128 dimensions errors rose from 28 to 51 (p &lt; 0.001), and at
+      32 dimensions accuracy fell to 66.4%. Most new errors were intrusions (78&ndash;91%), yet the nearest intruder became
+      no more likely to win. Keeping 64 random directions instead of the top 64 cut accuracy to 12.0% (vs. 87.8%).
+    </div>
+  </div>
+</section>
+
+<!-- ============================== TAKEAWAYS ============================== -->
+<section id="takeaways" class="section">
+  <div class="container narrow">
+    <h2>What this means</h2>
+    <ul class="clean-list">
+      <li><b>Interference is one substantial component of failure.</b> When every needed quantity is present and correct, retrieval is the main failure mode; in free solving, setup errors add many more.</li>
+      <li><b>Surface resemblance dominates.</b> A sentence that looks like part of the problem is taken up far more often than an unrelated one; representational proximity contributes only weakly.</li>
+      <li><b>Test prompting remedies on small models.</b> An instruction that works on large models can backfire on a 1B model. Tying the solution to the question works; enumerating quantities does not.</li>
+      <li><b>Remove problem-like irrelevant content.</b> For practitioners, separating such content is likely to help more than limiting reasoning length.</li>
+    </ul>
+
+    <h3>Limitations</h3>
+    <ul class="clean-list compact">
+      <li>One benchmark of grade-school arithmetic word problems (GSM8K); symbolic, logical and multi-hop reasoning remain untested.</li>
+      <li>Remedies were compared on one distractor seed, each with a single wording or set of examples, and all runs used greedy decoding.</li>
+      <li>Re-running a condition with a newer software library changed accuracies by up to 2.6 points, so small differences between separate runs should be read with care.</li>
+    </ul>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="container">
+    <p>
+      GSM8K is available from <a href="https://github.com/openai/grade-school-math" target="_blank" rel="noopener noreferrer">openai/grade-school-math</a>;
+      models from <a href="https://huggingface.co/meta-llama/Llama-3.2-1B-Instruct" target="_blank" rel="noopener noreferrer">Meta Llama 3.2</a>
+      and <a href="https://huggingface.co/Qwen" target="_blank" rel="noopener noreferrer">Qwen2.5</a> on Hugging Face.
+    </p>
+    <p class="muted">Code released under the MIT License.</p>
+  </div>
+</footer>
+
+<div id="tooltip" class="tooltip" role="status" aria-live="polite"></div>
+<script src="data/results.js"></script>
+<script src="script.js"></script>
+</body>
+</html>

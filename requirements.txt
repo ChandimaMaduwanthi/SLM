@@ -1,0 +1,12 @@
+# Python 3.10+. The notebooks were run on Google Colab (NVIDIA T4 GPU).
+torch>=2.1
+transformers>=4.45
+accelerate>=0.33
+datasets>=2.20
+huggingface_hub>=0.24
+numpy>=1.24
+pandas>=2.0
+scipy>=1.11
+statsmodels>=0.14
+matplotlib>=3.7
+tqdm>=4.66
